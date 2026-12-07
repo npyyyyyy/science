@@ -95,13 +95,23 @@ class Handler(BaseHTTPRequestHandler):
             return None
         with db() as c:
             return c.execute("SELECT * FROM sessions WHERE token=? AND expires>?",(digest(token),int(time.time()))).fetchone()
+    def is_local_teacher(self):
+        return self.client_address[0] in ('127.0.0.1', '::1')
     def do_GET(self):
         path=urlsplit(self.path).path
         if path in ("/","/rain-lab"):
             return self.reply(b"",303,headers={"Location":PREFIX})
+        if path in (PREFIX+"teacher",PREFIX+"teacher/"):
+            if not self.is_local_teacher():
+                return self.reply({"error":"Teacher access is restricted to the server computer"},403)
+            if path.endswith("/"):
+                return self.reply(b"",303,headers={"Location":PREFIX+"teacher"})
+            return self.reply(HTML.read_bytes().replace(b'data-classroom="no"',b'data-classroom="yes"').replace(b'data-role="student"',b'data-role="teacher"'),kind="text/html; charset=utf-8")
         if path in (PREFIX,PREFIX+"index.html"):
             return self.reply(HTML.read_bytes().replace(b'data-classroom="no"',b'data-classroom="yes"'),kind="text/html; charset=utf-8")
         s=self.session()
+        if s and s["seat"]=="teacher" and not self.is_local_teacher():
+            return self.reply({"error":"Teacher access is restricted to the server computer"},403)
         if path==PREFIX+"api/session":
             return self.reply({"app":"rain-lab","account":s["seat"] if s else None,"csrf":s["csrf"] if s else ""})
         if not s:
@@ -109,7 +119,7 @@ class Handler(BaseHTTPRequestHandler):
         if path==PREFIX+"api/mine" and s["seat"] in SEATS:
             with db() as c:
                 return self.reply(read_student(c,s["seat"]))
-        if path==PREFIX+"api/class" and s["seat"]=="teacher":
+        if path==PREFIX+"api/class" and s["seat"]=="teacher" and self.is_local_teacher():
             with db() as c:
                 return self.reply({"students":{seat:read_student(c,seat) for seat in SEATS}})
         return self.reply({"error":"Not found or forbidden"},403)
@@ -124,8 +134,13 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError()
         except (ValueError,UnicodeError):
             return self.reply({"error":"Invalid request"},400)
-        if path==PREFIX+"api/login":
+        if path in (PREFIX+"api/login",PREFIX+"api/teacher-login"):
             seat,code=data.get("account"),data.get("code")
+            if path==PREFIX+"api/teacher-login":
+                if not self.is_local_teacher() or seat!="teacher":
+                    return self.reply({"error":"Forbidden"},403)
+            elif seat not in SEATS:
+                return self.reply({"error":"Forbidden"},403)
             if not isinstance(seat,str) or not isinstance(code,str) or len(code)>100:
                 return self.reply({"error":"Invalid login"},400)
             previous=self.session()
@@ -180,7 +195,7 @@ def main():
     DATA=args.data.expanduser().resolve()
     init()
     print("登入碼：",DATA/"credentials.txt")
-    print(f"老師網址：http://localhost:{args.port}{PREFIX}")
+    print(f"老師專用網址：http://127.0.0.1:{args.port}{PREFIX}teacher")
     try:
         with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as sock:
             sock.connect(("192.0.2.1",9))

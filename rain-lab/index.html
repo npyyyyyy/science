@@ -15,7 +15,7 @@ const $=id=>document.getElementById(id), seats=Array.from({length:17},(_,i)=>Str
 const cfg=()=>({d:+$('diam').value,r:+$('rain').value,t:+$('duration').value});
 const capacity=180, volume=(d,r,t)=>Math.min(capacity,Math.PI*(d/2)**2*r*t/36000), rounded=x=>Math.round(x*10)/10, winner=(a,b)=>Math.abs(a-b)<0.05?'相同':a>b?'A':'B', rainName=r=>({60:'小',120:'中',180:'大'}[r]||r);
 let online=false,account='',csrf='',records=[],pending=null,conclusion='',pred='',state='idle',elapsed=0,visual=0,last=0,frame=0,settings=null,saving=false;
-const SHEETS_WEB_APP_URL = ''; // 老師部署 Apps Script 後，填入 /exec 網址
+const SHEETS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzefa8HSF-_2zAYMdYi8c3n3fM0xomaA4qkHECXMbIIV4Y63NmaBTYfwSkR1Y7dWc1o/exec'; // 老師部署 Apps Script 後，填入 /exec 網址
 const sheetsReady=/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(SHEETS_WEB_APP_URL);
 const teacherEntry=document.body.dataset.role==='teacher', classroom=document.body.dataset.classroom==='yes';
 const api=async(path,body)=>{let options={cache:'no-store',credentials:'same-origin'};if(body!==undefined){options.method='POST';options.headers={'Content-Type':'application/json','X-CSRF-Token':csrf};options.body=JSON.stringify(body)}let res=await fetch((classroom?'/rain-lab/api/':'api/')+path,options);if(!res.ok)throw Error('連線或登入失敗（'+res.status+'）');return res.json()};

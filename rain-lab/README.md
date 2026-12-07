@@ -3,9 +3,9 @@
 小二科學工程設計活動：比較一個自製漏斗雨水收集器與三個普通紙杯。繁體中文、iPad 觸控操作，無外部 JavaScript 套件。
 
 ## 公開試玩
-GitHub Pages 預期網址：https://npyyyyyy.github.io/npy.github.io/rain-lab/
+GitHub Pages 預期網址：https://npyyyyyy.github.io/science/rain-lab/
 
-若尚未出現，請確認此專案 Settings → Pages 的來源為 main / root。亦可下載 index.html 用瀏覽器開啟（本機儲存是否可用視瀏覽器設定）。試玩模式沒有真正的帳號權限；所有資料僅存在當前瀏覽器，切勿輸入真實學生個資。老師選項只顯示同一瀏覽器的試玩資料。
+若尚未出現，請確認此專案 Settings → Pages 的來源為 main / root。亦可下載 index.html 用瀏覽器開啟（本機儲存是否可用視瀏覽器設定）。試玩模式沒有真正的帳號權限；所有資料僅存在當前瀏覽器，切勿輸入真實學生個資。公開試玩版不提供老師入口，也不能查看全班資料。
 
 ## 17 人正式課堂版（同一可信任校內 Wi-Fi）
 1. 下載此資料夾的 index.html 和 server.py 到同一資料夾。
@@ -13,8 +13,8 @@ GitHub Pages 預期網址：https://npyyyyyy.github.io/npy.github.io/rain-lab/
 3. macOS：python3 server.py
    Windows：py server.py
 4. 首次啟動會建立 01 至 17 號及 teacher 的隨機登入碼，保存在終端機所顯示的 credentials.txt；只把對應登入碼個別派給學生。
-5. 老師使用 http://localhost:8000/rain-lab/；學生使用終端機印出的 iPad 網址，在 Safari 開啟。老師電腦需保持開機與伺服器運行。若校園 Wi-Fi 禁止裝置互通，請聯絡學校 IT 或使用校方允許的區域網絡。
-6. 老師選擇「老師」並輸入 teacher 專用登入碼。可更新進度、展開個別紀錄及下載 UTF-8 CSV（Excel 可讀）。
+5. 老師在運行伺服器的同一部電腦使用 http://127.0.0.1:8000/rain-lab/teacher ；學生使用終端機印出的 iPad 網址，在 Safari 開啟。老師電腦需保持開機與伺服器運行。若校園 Wi-Fi 禁止裝置互通，請聯絡學校 IT 或使用校方允許的區域網絡。
+6. 老師專用入口只允許伺服器電腦的 loopback 連線；輸入 credentials.txt 中 teacher 的專用登入碼。學生入口只有 01–17 號，不能使用教師帳戶登入；後端亦拒絕學生及其他裝置查詢全班資料。不要向學生派發教師登入碼。可更新進度、展開個別紀錄及下載 UTF-8 CSV（Excel 可讀）。
 7. 完成三次實驗並提交結論即列為已完成。關閉伺服器後，SQLite 資料仍會保留；備份前請先停止伺服器，再複製整個資料資料夾。
 
 可用 --data 指定每堂課獨立的資料資料夾，例如 python3 server.py --data ~/rain-class-2a 。預設為 ~/.rain-lab。資料庫與登入碼不會放在網站或 GitHub。請依學校資料保護政策保存與刪除。

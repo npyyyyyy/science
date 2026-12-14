@@ -1,6 +1,6 @@
 // Rain Lab: paste into a PRIVATE Google Sheet's Extensions > Apps Script.
 const RESULTS = '實驗紀錄';
-const HEADERS = ['提交時間','座號','報告編號','實驗次數','開口(cm)','雨量(mm/h)','降雨時間(秒)','預測','自製收集器(mL)','三個紙杯合計(mL)','結果','學生結論'];
+const HEADERS = ['提交時間','組號／舊座號','報告編號','實驗次數','開口(cm)','雨量(mm/h)','降雨時間(秒)','預測','自製收集器(mL)','三個紙杯合計(mL)','結果','學生結論'];
 function setup() {
   const ss=SpreadsheetApp.getActiveSpreadsheet();
   if(!ss) throw new Error('請從 Google 試算表的擴充功能開啟 Apps Script。');
@@ -10,18 +10,21 @@ function setup() {
   if(!result.getLastRow()){result.getRange(1,1,1,HEADERS.length).setValues([HEADERS]);result.setFrozenRows(1);result.getRange(1,1,1,HEADERS.length).setFontWeight('bold').setBackground('#d9eaf4');result.setColumnWidth(12,300);}
   props.setProperty('RAIN_SHEET_ID',ss.getId());
 }
-function doGet(){return page_('雨水實驗室','此服務只接收實驗報告，不能讀取學生答案。',false);}
+function doGet(){return page_('雨水實驗室','小組版 3.0：此服務只接收實驗報告，不能讀取學生答案。',false);}
 function page_(heading,message,ok){
   return HtmlService.createHtmlOutput('<!doctype html><html lang="zh-Hant"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font:20px/1.7 system-ui;background:#edf5f8;color:#173b50;padding:24px"><main style="max-width:540px;margin:auto;background:white;padding:24px;border-radius:16px"><h1 style="color:'+(ok?'#187450':'#173b50')+'">'+heading+'</h1><p>'+message+'</p><p>請返回原本的雨水實驗室分頁。</p></main></body></html>').setTitle('雨水實驗室提交結果');
 }
 function doPost(e){
-  const fail=()=>page_('未能提交','請檢查座號及實驗紀錄，或通知老師。',false);
+  const fail=()=>page_('未能提交','請檢查組號及實驗紀錄，或通知老師。',false);
   let lock;
   try{
     const p=e&&e.parameter;
     if(!p||!p.payload||p.payload.length>30000)return fail();
     const data=JSON.parse(p.payload);
     if(!data||typeof data.seat!=='string'||!/^(0[1-9]|1[0-7])$/.test(data.seat)||typeof data.conclusion!=='string'||!data.conclusion.trim()||data.conclusion.trim().length>500||!Array.isArray(data.records)||data.records.length<3||data.records.length>100)return fail();
+    const group=data.group;
+    if(group!==undefined && (typeof group!=='string'||!['1','2','3','4'].includes(group)||data.seat!==group.padStart(2,'0')||!['開口越大，收集到的水量越多。','開口越大，收集到的水量越少。'].includes(data.conclusion)))return fail();
+    const label=group===undefined?data.seat:'第'+group+'組';
     const ssid=PropertiesService.getScriptProperties().getProperty('RAIN_SHEET_ID');
     if(!ssid)return page_('尚未設定','請通知老師執行 setup。',false);
     const ss=SpreadsheetApp.openById(ssid);
@@ -32,13 +35,14 @@ function doPost(e){
       return [x.d,x.r,x.t,x.pred,a,b,Math.abs(a-b)<0.05?'相同':a>b?'A':'B'];
     });
     const conclusion=data.conclusion.trim();
-    const hash=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify([data.seat,runs,conclusion]),Utilities.Charset.UTF_8).map(b=>('0'+(b&255).toString(16)).slice(-2)).join('');
+    const hash=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify([label,runs,conclusion]),Utilities.Charset.UTF_8).map(b=>('0'+(b&255).toString(16)).slice(-2)).join('');
     lock=LockService.getScriptLock();
     if(!lock.tryLock(10000))return page_('暫時繁忙','請返回實驗室再提交一次。',false);
     const result=ss.getSheetByName(RESULTS);
     if(result.getLastRow()>1&&result.getRange(2,3,result.getLastRow()-1,1).createTextFinder(hash).matchEntireCell(true).findNext())return page_('✓ 已收妥','這份報告已儲存，不會重複新增。',true);
     const safe=/^[\s]*[=+\-@]/.test(conclusion)?"'"+conclusion:conclusion;
-    const rows=runs.map((r,i)=>[new Date(),data.seat,hash,i+1,...r,safe]);
+    if(result.getRange(1,2).getValue()==='座號')result.getRange(1,2).setValue('組號／舊座號');
+    const rows=runs.map((r,i)=>[new Date(),label,hash,i+1,...r,safe]);
     const start=result.getLastRow()+1;
     result.getRange(start,2,rows.length,2).setNumberFormat('@');
     result.getRange(start,12,rows.length,1).setNumberFormat('@');
